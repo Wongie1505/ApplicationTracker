@@ -5,22 +5,34 @@ const appId = new URLSearchParams(location.search).get("id");
 const root = document.getElementById("app");
 const app = await getApp(appId);
 
-// Apply a change to this app, save, and redraw
-async function update(change) {
-  change(app);
+// ---------- Helpers ----------
 
-  try {
-    await saveApp(app);
-  } catch (error) {
-    alert("Could not save: " + error.message);
-  }
-
-  render();
+function val(id) {
+  return document.getElementById(id).value.trim();
 }
 
-function findStep(app, id) {
+function options(list, selected) {
+  return list
+    .map(o => `<option ${o === selected ? "selected" : ""}>${esc(o)}</option>`)
+    .join("");
+}
+
+function findStep(id) {
   return app.steps.find(s => s.id === id);
 }
+
+// Save the application. Returns false (and tells you) if it fails.
+async function persist() {
+  try {
+    await saveApp(app);
+    return true;
+  } catch (error) {
+    alert("Could not save: " + error.message);
+    return false;
+  }
+}
+
+// ---------- Drawing ----------
 
 function stepRow(step) {
   const days = daysUntil(step.due);
@@ -34,127 +46,202 @@ function stepRow(step) {
         <div class="muted">${formatDate(step.due)}</div>
       </div>
       <input class="wait" data-wait="${step.id}" placeholder="Waiting on" value="${esc(step.waitingOn)}">
-      <button class="ghost danger" data-delete-step="${step.id}">Remove</button>
+      <button type="button" class="ghost danger" data-delete-step="${step.id}">Remove</button>
     </div>`;
 }
 
-function render() {
-  if (!app) {
-    root.innerHTML = `<p class="empty">Application not found. <a href="../applications/applications.html">Back to list</a></p>`;
-    return;
-  }
+function renderSteps() {
+  document.getElementById("steps-list").innerHTML = app.steps.length
+    ? app.steps.map(stepRow).join("")
+    : `<p class="muted">No steps yet.</p>`;
+}
 
+function renderLinks() {
+  document.getElementById("links-list").innerHTML = app.links.length
+    ? app.links.map((link, i) => `
+        <div class="row link-line">
+          <a href="${esc(link.url)}" target="_blank" rel="noopener">${esc(link.title || link.url)}</a>
+          <button type="button" class="ghost danger" data-remove-link="${i}">Remove</button>
+        </div>`).join("")
+    : `<p class="muted">No links yet.</p>`;
+}
+
+// "Applied 12 days ago" under the status, once the application is sent
+function showAppliedNote() {
+  document.getElementById("applied-note").textContent = appliedAgo(app);
+}
+
+// When the last step is ticked, offer to mark the application as applied
+async function offerApplied() {
+  const allDone = app.steps.length > 0 && app.steps.every(s => s.done);
+
+  if (!allDone || app.status !== "In progress") return;
+  if (!confirm("All steps done. Mark as applied?")) return;
+
+  setStatus(app, "Applied");
+  document.getElementById("status").value = "Applied";
+
+  await persist();
+  showAppliedNote();
+}
+
+// ---------- Page ----------
+
+function showPage() {
   document.title = `${app.name} - Application Tracker`;
 
+  // The form and its inputs are drawn once. Only the lists redraw after that,
+  // so anything you have typed is never wiped by a tick or a remove.
   root.innerHTML = `
-    <h1>${esc(app.name)}</h1>
+    <h1 id="title">${esc(app.name)}</h1>
 
-    <div class="card row">
-      <label>Status
-        <select id="status">
-          ${STATUSES.map(s => `<option ${s === app.status ? "selected" : ""}>${s}</option>`).join("")}
-        </select>
+    <div class="card">
+      <label>Name
+        <input id="name" value="${esc(app.name)}">
       </label>
-      <label>Deadline
-        <input id="deadline" type="date" value="${app.deadline}">
-      </label>
-      <span class="badge">${esc(app.type)}</span>
+
+      <div class="row">
+        <label class="field">Type
+          <select id="type">${options(TYPES, app.type)}</select>
+        </label>
+        <label class="field">Status
+          <select id="status">${options(STATUSES, app.status)}</select>
+        </label>
+        <label class="field">Deadline
+          <input id="deadline" type="date" value="${esc(app.deadline)}">
+        </label>
+      </div>
+
+      <p id="applied-note" class="muted"></p>
     </div>
 
     <h2>Links</h2>
     <div class="card">
-      ${app.links.length
-        ? app.links.map((link, i) => `
-          <div class="row link-line">
-            <a href="${esc(link.url)}" target="_blank" rel="noopener">${esc(link.title || link.url)}</a>
-            <button class="ghost danger" data-remove-link="${i}">Remove</button>
-          </div>`).join("")
-        : `<p class="muted">No links yet.</p>`}
-
+      <div id="links-list"></div>
       <div class="row add-row">
         <input id="new-link-title" placeholder="Title, e.g. Official page">
         <input id="new-link-url" type="url" placeholder="https://...">
-        <button id="add-link">Add link</button>
       </div>
     </div>
 
     <h2>Steps</h2>
     <div class="card">
-      ${app.steps.length
-        ? app.steps.map(stepRow).join("")
-        : `<p class="muted">No steps yet.</p>`}
+      <div id="steps-list"></div>
     </div>
 
     <div class="card">
       <div id="new-steps"></div>
-      <div class="row actions">
-        <button type="button" id="add-step-row" class="ghost">+ Add step</button>
-        <button type="button" id="save-steps">Save steps</button>
-      </div>
+      <button type="button" id="add-step-row" class="ghost">+ Add step</button>
     </div>
 
-    <button id="delete-app" class="danger">Delete application</button>
+    <div class="row bottom-actions">
+      <button type="button" id="save-changes">Save changes</button>
+      <button type="button" id="delete-app" class="danger">Delete application</button>
+    </div>
   `;
 
+  renderLinks();
+  renderSteps();
+  showAppliedNote();
   bind();
 }
 
 function bind() {
-  document.getElementById("status").onchange = e => {
-    update(app => { app.status = e.target.value; });
+  const newSteps = document.getElementById("new-steps");
+  const saveButton = document.getElementById("save-changes");
+
+  // Status saves right away and keeps the applied date in step with it
+  document.getElementById("status").onchange = async e => {
+    setStatus(app, e.target.value);
+    await persist();
+    showAppliedNote();
   };
 
-  document.getElementById("deadline").onchange = e => {
-    update(app => { app.deadline = e.target.value; });
+  document.getElementById("links-list").onclick = async e => {
+    const index = e.target.dataset.removeLink;
+    if (index === undefined) return;
+
+    app.links.splice(Number(index), 1);
+    await persist();
+    renderLinks();
   };
 
-  root.querySelectorAll("[data-remove-link]").forEach(btn => {
-    btn.onclick = () => {
-      update(app => { app.links.splice(Number(btn.dataset.removeLink), 1); });
-    };
-  });
+  // Ticking a step and "waiting on" save right away
+  document.getElementById("steps-list").onchange = async e => {
+    const { toggle, wait } = e.target.dataset;
 
-  document.getElementById("add-link").onclick = () => {
-    const title = document.getElementById("new-link-title").value.trim();
-    const url = document.getElementById("new-link-url").value.trim();
-    if (!url) return;
+    if (toggle) {
+      const checked = e.target.checked;
+      findStep(toggle).done = checked;
 
-    update(app => { app.links.push({ title, url }); });
+      await persist();
+      renderSteps();
+
+      if (checked) await offerApplied();
+    }
+
+    if (wait) {
+      findStep(wait).waitingOn = e.target.value.trim();
+      await persist();
+    }
   };
 
-  root.querySelectorAll("[data-toggle]").forEach(box => {
-    box.onchange = () => {
-      update(app => { findStep(app, box.dataset.toggle).done = box.checked; });
-    };
-  });
+  document.getElementById("steps-list").onclick = async e => {
+    const id = e.target.dataset.deleteStep;
+    if (!id) return;
 
-  root.querySelectorAll("[data-wait]").forEach(input => {
-    input.onchange = () => {
-      update(app => { findStep(app, input.dataset.wait).waitingOn = input.value.trim(); });
-    };
-  });
-
-  root.querySelectorAll("[data-delete-step]").forEach(btn => {
-    btn.onclick = () => {
-      update(app => {
-        app.steps = app.steps.filter(s => s.id !== btn.dataset.deleteStep);
-      });
-    };
-  });
+    app.steps = app.steps.filter(s => s.id !== id);
+    await persist();
+    renderSteps();
+  };
 
   // New step rows: start with one empty row, + adds more
-  const newSteps = document.getElementById("new-steps");
   newSteps.append(stepInputRow());
 
   document.getElementById("add-step-row").onclick = () => {
     newSteps.append(stepInputRow());
   };
 
-  document.getElementById("save-steps").onclick = () => {
-    const added = readStepRows(newSteps);
-    if (added.length === 0) return;
+  // Save changes: name, type, deadline, a new link and any new steps
+  saveButton.onclick = async () => {
+    if (!val("name")) {
+      alert("The name can't be empty.");
+      return;
+    }
 
-    update(app => { app.steps.push(...added); });
+    const backup = structuredClone(app);
+
+    app.name = val("name");
+    app.type = val("type");
+    app.deadline = val("deadline");
+
+    // A link needs a URL. A title on its own is ignored.
+    if (val("new-link-url")) {
+      app.links.push({ title: val("new-link-title"), url: val("new-link-url") });
+    }
+
+    app.steps.push(...readStepRows(newSteps));
+
+    // If saving fails, undo the changes so a retry doesn't duplicate anything
+    if (!(await persist())) {
+      Object.assign(app, backup);
+      return;
+    }
+
+    // Clear the "new" inputs and redraw the saved lists
+    document.getElementById("new-link-title").value = "";
+    document.getElementById("new-link-url").value = "";
+    newSteps.innerHTML = "";
+    newSteps.append(stepInputRow());
+
+    document.getElementById("title").textContent = app.name;
+    document.title = `${app.name} - Application Tracker`;
+
+    renderLinks();
+    renderSteps();
+
+    saveButton.textContent = "Saved";
+    setTimeout(() => { saveButton.textContent = "Save changes"; }, 1500);
   };
 
   document.getElementById("delete-app").onclick = async () => {
@@ -169,4 +256,10 @@ function bind() {
   };
 }
 
-render();
+// ---------- Start ----------
+
+if (app) {
+  showPage();
+} else {
+  root.innerHTML = `<p class="empty">Application not found. <a href="../applications/applications.html">Back to list</a></p>`;
+}

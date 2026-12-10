@@ -27,8 +27,11 @@ function render() {
   list.innerHTML = shown.map(app => {
     const open = app.steps.filter(s => !s.done).length;
     const days = daysUntil(app.deadline);
-    const cls = days !== null && days < 0 ? "overdue" : days !== null && days <= 7 ? "soon" : "muted";
-    const deadline = days === null ? "No deadline" : `${formatDate(app.deadline)} · ${dueLabel(days)}`;
+    const live = app.status === "In progress";
+    const cls = live && days !== null && days < 0 ? "overdue" : live && days !== null && days <= 7 ? "soon" : "muted";
+    const deadline = days === null
+      ? "No deadline"
+      : live ? `${formatDate(app.deadline)} · ${dueLabel(days)}` : formatDate(app.deadline);
 
     return `
       <a class="card" href="../details/details.html?id=${app.id}">

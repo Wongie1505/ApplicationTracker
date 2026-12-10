@@ -24,3 +24,23 @@ h2 {
 .stat.active {
   box-shadow: 0 0 0 1px var(--accent);
 }
+
+/* Applied cards: title link plus result buttons */
+.title {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.title:hover {
+  color: var(--accent);
+}
+
+.result-row {
+  margin-top: 10px;
+}
+
+.result-row button {
+  padding: 5px 10px;
+  font-size: 0.85rem;
+}

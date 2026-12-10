@@ -6,7 +6,10 @@ const ROOT = document.currentScript.src.replace(/shared\/global\.js.*$/, "");
 
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const STATUSES = ["Draft", "Applied", "Interview", "Accepted", "Rejected"];
+const STATUSES = ["In progress", "Applied", "Interview", "Accepted", "Rejected", "No response", "Missed"];
+
+// Sent, and waiting to hear back
+const WAITING = ["Applied", "Interview"];
 const TYPES = ["Scholarship", "Internship", "Job", "Grant", "Other"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAY_MS = 86400000;
@@ -39,7 +42,12 @@ async function initPage() {
 
 // Database row -> app object the pages use
 function toApp(row) {
-  return { ...row, deadline: row.deadline || "" };
+  return {
+    ...row,
+    deadline: row.deadline || "",
+    applied_at: row.applied_at || "",
+    status: row.status === "Draft" ? "In progress" : row.status
+  };
 }
 
 async function getApps() {
@@ -67,7 +75,7 @@ async function getApp(id) {
 async function addApp(app) {
   const { data, error } = await db
     .from("applications")
-    .insert({ ...app, deadline: app.deadline || null })
+    .insert({ ...app, deadline: app.deadline || null, applied_at: app.applied_at || null })
     .select()
     .single();
 
@@ -80,7 +88,10 @@ async function saveApp(app) {
   const { error } = await db
     .from("applications")
     .update({
+      name: app.name,
+      type: app.type,
       status: app.status,
+      applied_at: app.applied_at || null,
       deadline: app.deadline || null,
       links: app.links,
       steps: app.steps
@@ -133,6 +144,29 @@ function dueLabel(days) {
   if (days < 0) return `${-days} days overdue`;
   if (days === 0) return "Due today";
   return `Due in ${days} days`;
+}
+
+// Change status and keep the applied date in step with it
+function setStatus(app, status) {
+  app.status = status;
+
+  const sent = status !== "In progress" && status !== "Missed";
+
+  if (!sent) {
+    app.applied_at = "";
+  } else if (!app.applied_at) {
+    app.applied_at = todayISO();
+  }
+}
+
+// "Applied today", "Applied 12 days ago", or "" when there is no date
+function appliedAgo(app) {
+  if (!app.applied_at) return "";
+
+  const days = -daysUntil(app.applied_at);
+  if (days <= 0) return "Applied today";
+
+  return `Applied ${days} day${days === 1 ? "" : "s"} ago`;
 }
 
 // ---------- Step rows ----------

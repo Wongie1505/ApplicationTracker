@@ -1,3 +1,12 @@
+.field {
+  flex: 1;
+  min-width: 150px;
+}
+
+.add-row {
+  margin-top: 8px;
+}
+
 .add-row input {
   flex: 1;
   min-width: 140px;
@@ -37,11 +46,7 @@
   width: 150px;
 }
 
-.actions {
-  margin-top: 8px;
-}
-
-#delete-app {
+.bottom-actions {
   margin-top: 20px;
 }
 

@@ -60,6 +60,9 @@ form.addEventListener("submit", async e => {
     steps: readStepRows(stepsBox)
   };
 
+  // Stamps the applied date if you add something that is already sent
+  setStatus(app, app.status);
+
   try {
     const saved = await addApp(app);
     location.href = `../details/details.html?id=${saved.id}`;
