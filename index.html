@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard - Application Tracker</title>
+  <link rel="stylesheet" href="shared/global.css">
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+  <header>
+    <span class="brand">Application Tracker</span>
+    <a href="index.html" class="active">Dashboard</a>
+    <a href="applications/applications.html">Applications</a>
+    <a href="add/add.html">Add</a>
+  </header>
+
+  <main>
+    <h1>Dashboard</h1>
+
+    <section class="grid">
+      <button class="card stat" data-view="applied">
+        <span class="muted">Applied</span>
+        <span class="num" id="applied">0</span>
+      </button>
+      <button class="card stat" data-view="pending">
+        <span class="muted">Pending</span>
+        <span class="num" id="pending">0</span>
+      </button>
+      <button class="card stat" data-view="nearing">
+        <span class="muted">Nearing deadline</span>
+        <span class="num" id="nearing">0</span>
+      </button>
+    </section>
+
+    <div id="panel"></div>
+
+    <h2>Coming up</h2>
+    <div id="coming"></div>
+  </main>
+
+  <script src="shared/global.js"></script>
+  <script src="index.js"></script>
+</body>
+</html>

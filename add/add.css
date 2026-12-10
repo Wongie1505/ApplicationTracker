@@ -1,0 +1,22 @@
+.half {
+  flex: 1;
+  min-width: 160px;
+}
+
+.link-row {
+  margin-bottom: 8px;
+}
+
+.link-row input {
+  flex: 1;
+  min-width: 140px;
+}
+
+#add-form h3 {
+  font-size: 1rem;
+  margin: 20px 0 8px;
+}
+
+.save-row {
+  margin-top: 24px;
+}

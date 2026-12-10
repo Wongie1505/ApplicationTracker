@@ -1,0 +1,26 @@
+h2 {
+  font-size: 1.15rem;
+  margin: 24px 0 12px;
+}
+
+/* Stat cards are buttons, so reset the default button look */
+.stat {
+  width: 100%;
+  background: var(--card);
+  color: var(--text);
+  text-align: left;
+  margin-bottom: 0;
+}
+
+.stat span {
+  display: block;
+}
+
+.stat:hover,
+.stat.active {
+  border-color: var(--accent);
+}
+
+.stat.active {
+  box-shadow: 0 0 0 1px var(--accent);
+}

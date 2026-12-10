@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Applications - Application Tracker</title>
+  <link rel="stylesheet" href="../shared/global.css">
+  <link rel="stylesheet" href="applications.css">
+</head>
+<body>
+  <header>
+    <span class="brand">Application Tracker</span>
+    <a href="../index.html">Dashboard</a>
+    <a href="applications.html" class="active">Applications</a>
+    <a href="../add/add.html">Add</a>
+  </header>
+
+  <main>
+    <h1>Applications</h1>
+
+    <div class="toolbar">
+      <select id="filter"></select>
+      <a class="btn" href="../add/add.html">New application</a>
+    </div>
+
+    <div id="list"></div>
+  </main>
+
+  <script src="../shared/global.js"></script>
+  <script src="applications.js"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Add application - Application Tracker</title>
+  <link rel="stylesheet" href="../shared/global.css">
+  <link rel="stylesheet" href="add.css">
+</head>
+<body>
+  <header>
+    <span class="brand">Application Tracker</span>
+    <a href="../index.html">Dashboard</a>
+    <a href="../applications/applications.html">Applications</a>
+    <a href="add.html" class="active">Add</a>
+  </header>
+
+  <main>
+    <h1>New application</h1>
+
+    <form id="add-form" class="card">
+      <label>Name
+        <input id="f-name" required placeholder="e.g. Chevening 2027">
+      </label>
+
+      <div class="row">
+        <label class="half">Type
+          <select id="f-type"></select>
+        </label>
+        <label class="half">Status
+          <select id="f-status"></select>
+        </label>
+        <label class="half">Deadline
+          <input id="f-deadline" type="date">
+        </label>
+      </div>
+
+      <h3>Links</h3>
+      <div id="links"></div>
+      <button type="button" id="add-link" class="ghost">+ Add link</button>
+
+      <h3>Steps</h3>
+      <div id="steps"></div>
+      <button type="button" id="add-step" class="ghost">+ Add step</button>
+
+      <div class="row save-row">
+        <button type="submit">Save application</button>
+      </div>
+    </form>
+  </main>
+
+  <script src="../shared/global.js"></script>
+  <script src="add.js"></script>
+</body>
+</html>

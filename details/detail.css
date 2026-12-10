@@ -1,0 +1,51 @@
+.add-row input {
+  flex: 1;
+  min-width: 140px;
+}
+
+.link-line {
+  justify-content: space-between;
+  padding: 6px 0;
+}
+
+.link-line a {
+  word-break: break-all;
+}
+
+.step {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.step:last-child {
+  border-bottom: none;
+}
+
+.step-body {
+  flex: 1;
+}
+
+.step.done .step-body {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+
+.step input.wait {
+  width: 150px;
+}
+
+.actions {
+  margin-top: 8px;
+}
+
+#delete-app {
+  margin-top: 20px;
+}
+
+h2 {
+  font-size: 1.15rem;
+  margin: 24px 0 8px;
+}
