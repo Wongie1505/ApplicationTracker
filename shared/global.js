@@ -1,72 +1,98 @@
 // Shared data layer and helpers used by every page.
-// When we move to Supabase, only getApps and setApps change.
+// Data lives in Supabase. Every page except login calls initPage() first.
 
-const STORAGE_KEY = "application-tracker";
+// Absolute URL of the project root, so links work from any folder
+const ROOT = document.currentScript.src.replace(/shared\/global\.js.*$/, "");
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
 const STATUSES = ["Draft", "Applied", "Interview", "Accepted", "Rejected"];
 const TYPES = ["Scholarship", "Internship", "Job", "Grant", "Other"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAY_MS = 86400000;
 
-// ---------- Storage ----------
+// ---------- Auth ----------
 
-function getApps() {
-  const raw = localStorage.getItem(STORAGE_KEY);
-  if (raw) return JSON.parse(raw);
+// Every page except login calls this first. Logged-out visitors are sent to
+// the login page, and logged-in ones get a log out button in the header.
+async function initPage() {
+  const { data } = await db.auth.getSession();
 
-  // First visit: load demo data so every page has something to show
-  const demo = seedData();
-  setApps(demo);
-  return demo;
+  if (!data.session) {
+    location.href = ROOT + "login/login.html";
+    await new Promise(() => {}); // never resolves, so the page script stops here
+  }
+
+  const logout = document.createElement("button");
+  logout.className = "ghost";
+  logout.textContent = "Log out";
+
+  logout.onclick = async () => {
+    await db.auth.signOut();
+    location.href = ROOT + "login/login.html";
+  };
+
+  document.querySelector("header").append(logout);
 }
 
-function setApps(apps) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(apps));
+// ---------- Data ----------
+
+// Database row -> app object the pages use
+function toApp(row) {
+  return { ...row, deadline: row.deadline || "" };
 }
 
-function seedData() {
-  return [
-    {
-      id: uid(),
-      name: "Chevening 2027",
-      type: "Scholarship",
-      status: "Draft",
-      deadline: addDays(40),
-      links: [
-        { title: "Official scholarship page", url: "https://www.chevening.org" },
-        { title: "Application portal", url: "https://www.chevening.org/apply" }
-      ],
-      steps: [
-        { id: uid(), text: "Sign up for portal", due: addDays(1), done: false, waitingOn: "" },
-        { id: uid(), text: "Create CV", due: addDays(2), done: false, waitingOn: "" },
-        { id: uid(), text: "Request reference letter", due: addDays(3), done: false, waitingOn: "Lecturer" }
-      ]
-    },
-    {
-      id: uid(),
-      name: "GIS internship, Blantyre firm",
-      type: "Internship",
-      status: "Applied",
-      deadline: addDays(5),
-      links: [{ title: "Job post", url: "https://example.com/job" }],
-      steps: [
-        { id: uid(), text: "Upload transcript", due: addDays(-6), done: true, waitingOn: "" },
-        { id: uid(), text: "Confirm interview slot", due: addDays(-2), done: false, waitingOn: "HR office" }
-      ]
-    },
-    {
-      id: uid(),
-      name: "NGO mapping fellowship",
-      type: "Grant",
-      status: "Draft",
-      deadline: addDays(90),
-      links: [{ title: "Fellowship page", url: "https://example.org/fellowship" }],
-      steps: [
-        { id: uid(), text: "Read eligibility", due: addDays(-1), done: true, waitingOn: "" },
-        { id: uid(), text: "Draft motivation letter", due: addDays(6), done: false, waitingOn: "" },
-        { id: uid(), text: "Get transcript certified", due: addDays(4), done: false, waitingOn: "Registrar" }
-      ]
-    }
-  ];
+async function getApps() {
+  const { data, error } = await db
+    .from("applications")
+    .select("*")
+    .order("created_at");
+
+  if (error) throw error;
+  return data.map(toApp);
+}
+
+// Returns null if the id doesn't exist or isn't yours
+async function getApp(id) {
+  const { data, error } = await db
+    .from("applications")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error || !data) return null;
+  return toApp(data);
+}
+
+async function addApp(app) {
+  const { data, error } = await db
+    .from("applications")
+    .insert({ ...app, deadline: app.deadline || null })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return toApp(data);
+}
+
+// Saves the fields the details page can change
+async function saveApp(app) {
+  const { error } = await db
+    .from("applications")
+    .update({
+      status: app.status,
+      deadline: app.deadline || null,
+      links: app.links,
+      steps: app.steps
+    })
+    .eq("id", app.id);
+
+  if (error) throw error;
+}
+
+async function deleteApp(id) {
+  const { error } = await db.from("applications").delete().eq("id", id);
+  if (error) throw error;
 }
 
 // ---------- IDs and dates ----------
@@ -84,12 +110,6 @@ function toISO(date) {
 
 function todayISO() {
   return toISO(new Date());
-}
-
-function addDays(n) {
-  const date = new Date();
-  date.setDate(date.getDate() + n);
-  return toISO(date);
 }
 
 // Days from today to an ISO date. Negative means overdue.

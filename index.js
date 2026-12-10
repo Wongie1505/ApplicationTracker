@@ -1,5 +1,7 @@
 // Dashboard: three clickable stats and the upcoming steps
-const apps = getApps();
+await initPage();
+
+const apps = await getApps();
 
 const isOpen = app => app.status !== "Accepted" && app.status !== "Rejected";
 

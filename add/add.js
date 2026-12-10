@@ -1,4 +1,6 @@
 // Add page: builds an application from the form
+await initPage();
+
 const form = document.getElementById("add-form");
 const linksBox = document.getElementById("links");
 const stepsBox = document.getElementById("steps");
@@ -39,7 +41,7 @@ document.getElementById("add-step").onclick = () => {
   row.querySelector(".step-text").focus();
 };
 
-form.addEventListener("submit", e => {
+form.addEventListener("submit", async e => {
   e.preventDefault();
 
   const links = [...linksBox.querySelectorAll(".link-row")]
@@ -49,9 +51,7 @@ form.addEventListener("submit", e => {
     }))
     .filter(link => link.url);
 
-  const apps = getApps();
   const app = {
-    id: uid(),
     name: document.getElementById("f-name").value.trim(),
     type: document.getElementById("f-type").value,
     status: document.getElementById("f-status").value,
@@ -60,8 +60,10 @@ form.addEventListener("submit", e => {
     steps: readStepRows(stepsBox)
   };
 
-  apps.push(app);
-  setApps(apps);
-
-  location.href = `../details/details.html?id=${app.id}`;
+  try {
+    const saved = await addApp(app);
+    location.href = `../details/details.html?id=${saved.id}`;
+  } catch (error) {
+    alert("Could not save: " + error.message);
+  }
 });

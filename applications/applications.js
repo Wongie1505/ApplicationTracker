@@ -1,5 +1,7 @@
 // Applications list with a status filter
-const allApps = getApps();
+await initPage();
+
+const allApps = await getApps();
 const filter = document.getElementById("filter");
 const list = document.getElementById("list");
 

@@ -1,15 +1,20 @@
 // Details page: one application with its links and steps
+await initPage();
+
 const appId = new URLSearchParams(location.search).get("id");
 const root = document.getElementById("app");
+const app = await getApp(appId);
 
 // Apply a change to this app, save, and redraw
-function update(change) {
-  const apps = getApps();
-  const app = apps.find(a => a.id === appId);
-  if (!app) return;
-
+async function update(change) {
   change(app);
-  setApps(apps);
+
+  try {
+    await saveApp(app);
+  } catch (error) {
+    alert("Could not save: " + error.message);
+  }
+
   render();
 }
 
@@ -34,8 +39,6 @@ function stepRow(step) {
 }
 
 function render() {
-  const app = getApps().find(a => a.id === appId);
-
   if (!app) {
     root.innerHTML = `<p class="empty">Application not found. <a href="../applications/applications.html">Back to list</a></p>`;
     return;
@@ -154,11 +157,15 @@ function bind() {
     update(app => { app.steps.push(...added); });
   };
 
-  document.getElementById("delete-app").onclick = () => {
+  document.getElementById("delete-app").onclick = async () => {
     if (!confirm("Delete this application and all its steps?")) return;
 
-    setApps(getApps().filter(a => a.id !== appId));
-    location.href = "../applications/applications.html";
+    try {
+      await deleteApp(appId);
+      location.href = "../applications/applications.html";
+    } catch (error) {
+      alert("Could not delete: " + error.message);
+    }
   };
 }
 
